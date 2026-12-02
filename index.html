@@ -1,537 +1,432 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>考試時程表</title>
-  
-  <!-- 引入 Google Fonts: Klee One -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&display=swap" rel="stylesheet">
-
-  <!-- 引入 Tailwind CSS (CDN) -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- 引入 Phosphor Icons (圖示庫) -->
-  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>自訂號碼抽籤轉盤器</title>
   <style>
     :root {
-      --chalk-white: #f8fafc;
-      --chalk-yellow: #fef08a;
-      --chalk-red: #fca5a5;
-      --chalk-blue: #93c5fd;
-      --chalk-green: #86efac;
-      --chalk-purple: #d8b4fe;
-      --board-bg: #2a3431; 
-    }
-    
-    body { 
-      font-family: 'Klee One', cursive, sans-serif; 
-      background-color: var(--board-bg);
-      color: var(--chalk-white);
-    }
-    
-    ::-webkit-scrollbar { width: 8px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 10px; }
-    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
-    
-    .chalkboard-bg {
-      background-color: #26302c;
-      background-image: 
-        radial-gradient(circle, rgba(255,255,255,0.03) 1px, transparent 1px),
-        radial-gradient(circle, rgba(255,255,255,0.02) 1px, transparent 1px);
-      background-size: 32px 32px;
-      background-position: 0 0, 16px 16px;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --border: #e2e8f0;
     }
 
-    .chalk-text { text-shadow: 0px 0px 3px rgba(255, 255, 255, 0.4), 0px 0px 8px rgba(255, 255, 255, 0.1); }
-    .chalk-text-yellow { color: var(--chalk-yellow); text-shadow: 0px 0px 4px rgba(254, 240, 138, 0.5); }
-    .chalk-text-red { color: var(--chalk-red); text-shadow: 0px 0px 4px rgba(252, 165, 165, 0.5); }
+    * { box-sizing: border-box; font-family: "Microsoft JhengHei", system-ui, sans-serif; }
 
-    .chalk-box {
-      border: 2px solid rgba(255,255,255,0.6);
-      border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
-      background: rgba(255,255,255,0.02);
-    }
-    .chalk-box:hover {
-      background: rgba(255,255,255,0.05);
-      border-color: rgba(255,255,255,0.9);
-    }
-    .chalk-box-active {
-      border: 3px solid var(--chalk-yellow);
-      border-radius: 15px 255px 15px 225px / 225px 15px 255px 15px;
-      background: rgba(254, 240, 138, 0.05);
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
     }
 
-    .wooden-ledge {
-      background: linear-gradient(to bottom, #bd8349, #7a4f27);
-      border-top: 2px solid #e1b483;
-      box-shadow: 0 -5px 15px rgba(0,0,0,0.5);
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 32px;
+      max-width: 1000px;
+      width: 100%;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    /* 轉盤區 */
+    .wheel-section {
       position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--card);
+      padding: 28px;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
     }
-    .chalk-piece {
+
+    .wheel-wrapper {
+      position: relative;
+      width: 380px;
+      height: 380px;
+      max-width: 85vw;
+      max-height: 85vw;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      box-shadow: 0 0 0 8px #e2e8f0, 0 10px 25px rgba(0,0,0,0.15);
+    }
+
+    /* 指針 (位於右側 3 點鐘方向) */
+    .pointer {
       position: absolute;
-      bottom: 6px;
-      width: 45px;
-      height: 12px;
-      border-radius: 3px;
-      box-shadow: inset -2px -2px 4px rgba(0,0,0,0.2), 2px 2px 4px rgba(0,0,0,0.3);
+      right: -18px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 0;
+      height: 0;
+      border-top: 18px solid transparent;
+      border-bottom: 18px solid transparent;
+      border-right: 34px solid #ef4444;
+      filter: drop-shadow(-2px 2px 3px rgba(0,0,0,0.25));
+      z-index: 10;
     }
-    
-    .chalk-input {
-      background: rgba(0,0,0,0.2);
+
+    .spin-btn {
+      margin-top: 24px;
+      padding: 14px 48px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #fff;
+      background: var(--primary);
       border: none;
-      border-bottom: 2px dashed rgba(255,255,255,0.5);
-      color: var(--chalk-white);
-      font-family: 'Klee One', cursive;
-    }
-    .chalk-input:focus {
-      outline: none;
-      border-bottom-color: var(--chalk-yellow);
-      background: rgba(0,0,0,0.4);
-    }
-    ::-webkit-calendar-picker-indicator {
-      filter: invert(1);
-      opacity: 0.7;
+      border-radius: 999px;
       cursor: pointer;
+      transition: transform 0.1s, background 0.2s;
+      box-shadow: 0 4px 12px rgba(79, 70, 229, 0.35);
+    }
+
+    .spin-btn:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-2px); }
+    .spin-btn:disabled { background: #94a3b8; cursor: not-allowed; box-shadow: none; }
+
+    .result-box {
+      margin-top: 16px;
+      font-size: 1.4rem;
+      font-weight: bold;
+      min-height: 2rem;
+      color: #dc2626;
+    }
+
+    /* 控制面板區 */
+    .control-section {
+      flex: 1;
+      min-width: 300px;
+      max-width: 420px;
+      background: var(--card);
+      padding: 24px;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    h2 { margin: 0 0 4px 0; font-size: 1.25rem; }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    label { font-weight: 600; font-size: 0.95rem; }
+
+    .range-inputs {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type="number"] {
+      width: 80px;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+
+    textarea {
+      width: 100%;
+      height: 150px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 1rem;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .btn-secondary {
+      padding: 8px 14px;
+      background: #e2e8f0;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .btn-secondary:hover { background: #cbd5e1; }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
     }
   </style>
 </head>
-<body class="antialiased overflow-hidden selection:bg-[#fef08a] selection:text-black chalkboard-bg h-screen flex flex-col relative">
+<body>
 
-  <!-- 頂部設定按鈕 -->
-  <button onclick="openSettings()" class="absolute top-4 right-4 md:top-6 md:right-6 p-2 md:p-3 text-white/60 hover:text-white transition-colors duration-300 z-20 flex items-center justify-center rounded-full hover:bg-white/10" title="系統管理">
-    <i class="ph ph-gear-six text-3xl md:text-4xl chalk-text"></i>
-  </button>
+<div class="container">
+  <!-- 左側：轉盤顯示 -->
+  <div class="wheel-section">
+    <div class="wheel-wrapper">
+      <div class="pointer"></div>
+      <canvas id="wheelCanvas" width="600" height="600"></canvas>
+    </div>
+    <button id="spinBtn" class="spin-btn">開始抽籤</button>
+    <div id="resultDisplay" class="result-box">準備就緒</div>
+  </div>
 
-  <!-- 主容器 (移除滾動，改為高度滿版且內容置中) -->
-  <div class="flex-1 w-full flex flex-col min-h-0 overflow-hidden">
-    
-    <!-- 上方：巨大時鐘與叮嚀區塊 (高度自適應，字體放大) -->
-    <div class="w-full flex flex-col justify-center items-center pt-6 md:pt-10 pb-2 shrink-0 z-10">
-      <div id="clock-display" class="font-bold tracking-[0.1em] tabular-nums text-center chalk-text" style="font-size: clamp(6rem, 22vh, 25rem); line-height: 1;">
-        --:--:--
+  <!-- 右側：設定面板 -->
+  <div class="control-section">
+    <h2>轉盤設定</h2>
+
+    <!-- 快速產生連續號碼 -->
+    <div class="control-group">
+      <label>快速產生連號：</label>
+      <div class="range-inputs">
+        <input type="number" id="minNum" value="1" min="0" />
+        <span>到</span>
+        <input type="number" id="maxNum" value="10" min="1" />
+        <button id="generateBtn" class="btn-secondary">套用連號</button>
       </div>
-      <div id="notes-display" class="text-2xl md:text-4xl mt-4 md:mt-6 tracking-widest chalk-text-yellow px-6 text-center max-w-5xl leading-relaxed">
+    </div>
+
+    <!-- 自訂號碼清單 -->
+    <div class="control-group">
+      <label for="itemsInput">抽籤項目（每行一個號碼或名稱）：</label>
+      <textarea id="itemsInput">1
+2
+3
+4
+5
+6
+7
+8
+9
+10</textarea>
+    </div>
+
+    <!-- 抽中後移除選項 -->
+    <label class="checkbox-row">
+      <input type="checkbox" id="removeWinner" />
+      <span>抽中後自動從轉盤移除（不重複抽籤）</span>
+    </label>
+
+    <!-- 速度/時間設定 -->
+    <div class="control-group">
+      <div class="slider-header">
+        <label for="speedRange">旋轉速度 / 持續時間：</label>
+        <span id="speedLabel">標準 (4 秒)</span>
       </div>
-    </div>
-
-    <!-- 下方/中央：考試科目清單區塊 (動態填滿剩餘高度並置中卡片) -->
-    <div class="w-full max-w-[1600px] mx-auto px-4 md:px-8 pb-12 md:pb-16 pt-2 flex-1 flex flex-col justify-center items-center min-h-0">
-      <div id="schedule-container" class="flex flex-row flex-wrap justify-center items-center content-center gap-3 md:gap-5 w-full h-full overflow-hidden">
-        <!-- 內容由 JavaScript 動態生成 -->
-      </div>
+      <input type="range" id="speedRange" min="1" max="10" value="4" />
+      <small style="color:#64748b;">數值越小轉得越快停下；數值越大旋轉圈數越多、時間越久。</small>
     </div>
   </div>
+</div>
 
-  <!-- 右下方：倒數計時器 (浮動) -->
-  <div id="countdown-container" class="fixed bottom-10 md:bottom-12 right-4 md:right-8 z-30 hidden transition-all duration-500 chalk-box p-4 md:p-5 bg-[#26302c]/95 backdrop-blur-md shadow-[0_12px_40px_rgba(0,0,0,0.6)] transform translate-y-0">
-    <div class="text-[var(--chalk-red)] text-xs md:text-sm font-bold tracking-[0.2em] mb-1 md:mb-2 flex items-center gap-2">
-      <i class="ph-fill ph-timer animate-pulse"></i> 本節剩餘時間
-    </div>
-    <div id="countdown-display" class="text-5xl md:text-7xl font-mono chalk-text-red tabular-nums text-center font-bold tracking-widest leading-none">
-      --:--
-    </div>
-  </div>
-  
-  <!-- 底部木頭粉筆槽裝飾 (固定於底部) -->
-  <div class="wooden-ledge fixed bottom-0 left-0 w-full h-4 md:h-6 z-40">
-    <div class="chalk-piece bg-[#fca5a5] left-[10%] rotate-[-15deg]"></div>
-    <div class="chalk-piece bg-[#f8fafc] left-[15%] rotate-[5deg]"></div>
-    <div class="chalk-piece bg-[#86efac] left-[45%] md:left-[50%] rotate-[20deg]"></div>
-    <div class="chalk-piece bg-[#93c5fd] right-[30%] rotate-[-10deg]"></div>
-    <div class="chalk-piece bg-[#fef08a] right-[25%] rotate-[12deg]"></div>
-    <div class="chalk-piece bg-[#d8b4fe] right-[5%] rotate-[-5deg]"></div>
-  </div>
+<script>
+  const canvas = document.getElementById("wheelCanvas");
+  const ctx = canvas.getContext("2d");
+  const spinBtn = document.getElementById("spinBtn");
+  const itemsInput = document.getElementById("itemsInput");
+  const speedRange = document.getElementById("speedRange");
+  const speedLabel = document.getElementById("speedLabel");
+  const resultDisplay = document.getElementById("resultDisplay");
+  const removeWinnerCheckbox = document.getElementById("removeWinner");
 
-  <!-- 設定對話視窗 (Modal) -->
-  <div id="settings-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm justify-center items-center z-50 p-4 hidden transition-opacity duration-300">
-    <div class="w-full max-w-4xl flex flex-col overflow-hidden max-h-[90vh] shadow-2xl animate-[fadeIn_0.2s_ease-out] rounded-xl border-[12px] border-[#8b5a2b] relative chalkboard-bg">
-        
-        <div class="p-4 md:p-6 flex justify-between items-center shrink-0 border-b-2 border-white/20 bg-black/20">
-          <h3 class="text-xl md:text-2xl font-bold flex items-center gap-3 tracking-widest chalk-text">
-            <i class="ph ph-chalkboard-teacher text-3xl"></i> 系統管理與考程設定
-          </h3>
-          <button onclick="closeSettings()" class="p-2 text-white/60 hover:text-white transition-colors">
-            <i class="ph ph-x text-2xl"></i>
-          </button>
-        </div>
+  // 配色盤
+  const colors = [
+    "#ef4444", "#f97316", "#f59e0b", "#84cc16", "#10b981",
+    "#06b6d4", "#3b82f6", "#6366f1", "#8b5cf6", "#ec4899"
+  ];
 
-        <div class="p-4 md:p-8 overflow-y-auto flex-1 flex flex-col md:flex-row gap-6 md:gap-8 min-h-0">
-          
-          <!-- 左欄：全局設定 -->
-          <div class="w-full md:w-5/12 flex flex-col gap-6">
-            <div class="chalk-box p-5 md:p-6 flex-1">
-              <h4 class="text-base md:text-lg font-bold text-[var(--chalk-yellow)] tracking-[0.2em] mb-4 md:mb-6 flex items-center gap-2 border-b-2 border-white/20 pb-3">
-                <i class="ph ph-sliders-horizontal"></i> 畫面顯示設定
-              </h4>
-              
-              <div class="space-y-4 md:space-y-6">
-                <label class="flex items-center gap-3 cursor-pointer group">
-                  <input type="checkbox" id="setting-countdown" onchange="autoSaveGlobalSettings()" class="w-5 h-5 rounded bg-black/20 border-white/50 text-[var(--chalk-yellow)] focus:ring-[var(--chalk-yellow)] cursor-pointer">
-                  <span class="text-lg md:text-xl chalk-text tracking-widest group-hover:text-[var(--chalk-yellow)] transition-colors">啟用右下方倒數計時</span>
-                </label>
+  let items = [];
+  let currentAngle = 0; // 目前旋轉弧度
+  let isSpinning = false;
 
-                <div class="pt-2">
-                  <label class="block text-lg md:text-xl font-bold text-white/90 mb-2 md:mb-3 tracking-widest chalk-text flex items-center gap-2">
-                    <i class="ph ph-chat-text"></i> 老師的小叮嚀
-                  </label>
-                  <textarea id="setting-notes" rows="3" onchange="autoSaveGlobalSettings()" placeholder="例如：請保持安靜，仔細檢查試卷！" class="w-full p-3 md:p-4 chalk-input text-lg md:text-xl resize-none rounded bg-black/20"></textarea>
-                </div>
-              </div>
-            </div>
-          </div>
+  // 解析文字框內容
+  function getItems() {
+    return itemsInput.value
+      .split("\n")
+      .map(item => item.trim())
+      .filter(item => item !== "");
+  }
 
-          <!-- 右欄：考程編輯 -->
-          <div class="w-full md:w-7/12 flex flex-col">
-            <h4 class="text-base md:text-lg font-bold text-white/80 tracking-[0.2em] mb-3 md:mb-4 flex items-center gap-2 border-l-4 border-white/60 pl-3">
-              黑板上的考程
-            </h4>
-            
-            <div class="p-4 md:p-5 chalk-box mb-4 md:mb-6 grid grid-cols-2 md:flex md:flex-wrap gap-3 items-end bg-white/5">
-              <div class="col-span-2 md:flex-1 md:min-w-[100px]">
-                <label class="block text-sm font-bold text-white/70 mb-1 md:mb-2 tracking-widest">科目名稱</label>
-                <input type="text" id="new-subject" placeholder="例：國文" class="w-full p-2 chalk-input text-base md:text-lg" />
-              </div>
-              <!-- 將寬度從原本的 w-20 加寬為 w-32 / w-40 -->
-              <div class="col-span-1 md:w-32 lg:w-40">
-                <label class="block text-sm font-bold text-white/70 mb-1 md:mb-2 tracking-widest">開始</label>
-                <input type="time" id="new-start" class="w-full p-2 chalk-input text-base md:text-lg" />
-              </div>
-              <div class="col-span-1 md:w-32 lg:w-40">
-                <label class="block text-sm font-bold text-white/70 mb-1 md:mb-2 tracking-widest">結束</label>
-                <input type="time" id="new-end" class="w-full p-2 chalk-input text-base md:text-lg" />
-              </div>
-              <button id="btn-submit-item" type="button" onclick="addEditingItem()" class="col-span-2 border-2 border-[var(--chalk-green)] text-[var(--chalk-green)] hover:bg-[var(--chalk-green)] hover:text-black p-2 flex items-center gap-1 font-bold transition-all w-full md:w-auto justify-center tracking-widest rounded shadow-sm text-sm md:text-base">
-                <i id="submit-icon" class="ph ph-plus text-lg"></i> <span id="submit-text">新增</span>
-              </button>
-            </div>
+  // 繪製轉盤
+  function drawWheel() {
+    items = getItems();
+    const numItems = items.length;
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const radius = canvas.width / 2;
 
-            <div id="editing-list" class="space-y-2 md:space-y-3 overflow-y-auto max-h-[30vh] pr-2">
-            </div>
-          </div>
-        </div>
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-        <div class="p-4 md:p-5 flex justify-end gap-4 shrink-0 border-t-2 border-white/20 bg-black/30">
-          <button onclick="closeSettings()" class="px-6 py-2 md:py-3 font-bold bg-white/10 text-white/90 hover:text-white border-2 border-white hover:bg-white hover:text-black rounded-lg transition-all tracking-widest text-base md:text-lg">
-            關閉視窗 (自動儲存)
-          </button>
-        </div>
-
-    </div>
-  </div>
-
-  <script>
-    const defaultData = {
-      schedule: [
-        { id: '1', subject: '國文', startTime: '08:10', endTime: '09:30' },
-        { id: '2', subject: '英文', startTime: '09:50', endTime: '11:10' },
-        { id: '3', subject: '數學', startTime: '11:30', endTime: '12:50' },
-      ],
-      settings: { showCountdown: true, teacherNotes: '各位同學，考試加油！細心作答喔！' }
-    };
-    
-    let appData = JSON.parse(JSON.stringify(defaultData));
-    
-    try {
-      const savedData = localStorage.getItem('boardAppData');
-      if (savedData) appData = JSON.parse(savedData);
-    } catch (e) {
-      console.error('無法讀取本地儲存資料', e);
-    }
-    
-    let editingSchedule = [];
-    let activeExamId = null;
-    let currentEditId = null; 
-
-    const formatTime = (date) => {
-      const h = String(date.getHours()).padStart(2, '0');
-      const m = String(date.getMinutes()).padStart(2, '0');
-      const s = String(date.getSeconds()).padStart(2, '0');
-      return `${h}:${m}:${s}`;
-    };
-
-    const isCurrentExam = (start, end, timeObj) => {
-      const currentMinutes = timeObj.getHours() * 60 + timeObj.getMinutes();
-      const [startH, startM] = start.split(':').map(Number);
-      const [endH, endM] = end.split(':').map(Number);
-      const startTotal = startH * 60 + startM;
-      const endTotal = endH * 60 + endM;
-      return currentMinutes >= startTotal && currentMinutes <= endTotal;
-    };
-
-    function renderSchedule() {
-      const container = document.getElementById('schedule-container');
-      
-      if (appData.schedule.length === 0) {
-        container.innerHTML = `
-          <div class="text-center text-white/50 mt-10 flex flex-col items-center w-full">
-            <i class="ph ph-wind text-5xl md:text-6xl mb-4 opacity-50"></i>
-            <p class="tracking-widest chalk-text text-lg md:text-xl">黑板上空空如也，請點擊右上角新增考程</p>
-          </div>
-        `;
-        return;
-      }
-
-      container.innerHTML = appData.schedule.map(exam => {
-        const isActive = exam.id === activeExamId;
-        return `
-          <div class="p-3 md:p-4 transition-all duration-500 relative ${isActive ? 'chalk-box-active scale-105 shadow-[0_0_20px_rgba(254,240,138,0.15)] z-10' : 'chalk-box opacity-80 hover:opacity-100'} w-fit min-w-0 flex-shrink-0 group">
-            
-            ${isActive ? `<span class="absolute -top-3 -left-3 text-[var(--chalk-yellow)] border border-[var(--chalk-yellow)] bg-[#26302c] text-xs font-bold px-2 py-1 md:px-3 md:py-1.5 tracking-[0.2em] rounded-full animate-pulse whitespace-nowrap shadow-lg z-30">進行中</span>` : ''}
-
-            <div class="flex flex-col gap-1 md:gap-2 h-full justify-center pt-1">
-              
-              <!-- 科目名稱與圖示緊貼，移除所有不必要的空白 -->
-              <div class="flex items-center gap-2 mb-1">
-                <span class="text-2xl md:text-4xl font-bold tracking-widest leading-none ${isActive ? 'chalk-text-yellow' : 'chalk-text'}">
-                  ${exam.subject}
-                </span>
-                
-                <div class="flex gap-1 z-20 opacity-70 hover:opacity-100 transition-opacity">
-                  <button onclick="editFromMain('${exam.id}')" class="text-white/70 hover:text-[var(--chalk-yellow)] transition-colors bg-[#26302c]/50 rounded-full p-1.5" title="修改">
-                    <i class="ph ph-pencil-simple text-xl md:text-2xl"></i>
-                  </button>
-                  <button onclick="deleteFromMain('${exam.id}')" class="text-white/70 hover:text-[var(--chalk-red)] transition-colors bg-[#26302c]/50 rounded-full p-1.5" title="擦除">
-                    <i class="ph ph-eraser text-xl md:text-2xl"></i>
-                  </button>
-                </div>
-              </div>
-              
-              <!-- 下方時間區塊 -->
-              <div class="flex items-center gap-3 mt-1">
-                <i class="ph ${isActive ? 'ph-hourglass-high text-[var(--chalk-yellow)] animate-pulse' : 'ph-clock text-white/50'} text-3xl md:text-4xl"></i>
-                <div class="flex flex-col border-l-2 ${isActive ? 'border-[var(--chalk-yellow)]' : 'border-white/30'} pl-3 py-1 gap-1">
-                  <span class="tracking-[0.1em] font-mono text-xl md:text-3xl leading-none ${isActive ? 'chalk-text-yellow' : 'chalk-text'}">${exam.startTime}</span>
-                  <span class="tracking-[0.1em] font-mono text-xl md:text-3xl leading-none ${isActive ? 'chalk-text-yellow' : 'chalk-text'}">${exam.endTime}</span>
-                </div>
-              </div>
-              
-            </div>
-          </div>
-        `;
-      }).join('');
+    if (numItems === 0) {
+      ctx.fillStyle = "#cbd5e1";
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#475569";
+      ctx.font = "bold 28px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("請輸入至少一個號碼", centerX, centerY);
+      return;
     }
 
-    function renderEditingSchedule() {
-      const listContainer = document.getElementById('editing-list');
-      
-      if (editingSchedule.length === 0) {
-        listContainer.innerHTML = `<p class="text-center text-white/50 py-4 tracking-widest">無考程項目</p>`;
-        return;
-      }
+    const arcSize = (Math.PI * 2) / numItems;
 
-      listContainer.innerHTML = editingSchedule.map(item => `
-        <div class="flex justify-between items-center p-2 md:p-3 chalk-box bg-white/5">
-          <div class="flex items-center gap-2 md:gap-3 flex-wrap flex-1">
-            <!-- 確保設定清單裡的文字也不會有過寬的空白 -->
-            <span class="text-lg md:text-xl font-bold chalk-text tracking-widest">${item.subject}</span>
-            <span class="text-white/80 px-2 md:px-3 py-1 font-mono text-sm md:text-lg tracking-widest border-l-2 border-white/30">
-              ${item.startTime} - ${item.endTime}
-            </span>
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button onclick="editEditingItem('${item.id}')" class="text-white/50 hover:text-[var(--chalk-yellow)] p-1.5 md:p-2 transition-colors">
-              <i class="ph ph-pencil-simple text-xl md:text-2xl"></i>
-            </button>
-            <button onclick="removeEditingItem('${item.id}')" class="text-white/50 hover:text-[var(--chalk-red)] p-1.5 md:p-2 transition-colors">
-              <i class="ph ph-eraser text-xl md:text-2xl"></i>
-            </button>
-          </div>
-        </div>
-      `).join('');
+    for (let i = 0; i < numItems; i++) {
+      const startAngle = currentAngle + i * arcSize;
+      const endAngle = startAngle + arcSize;
+
+      // 畫扇形
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+      ctx.closePath();
+      ctx.fillStyle = colors[i % colors.length];
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.stroke();
+
+      // 畫文字
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.rotate(startAngle + arcSize / 2);
+      ctx.textAlign = "right";
+      ctx.fillStyle = "#ffffff";
+      // 根據項目數量動態調整字體大小
+      const fontSize = numItems > 30 ? 16 : numItems > 15 ? 22 : 30;
+      ctx.font = `bold ${fontSize}px sans-serif`;
+      ctx.fillText(items[i], radius - 28, fontSize / 3);
+      ctx.restore();
     }
 
-    function renderNotes() {
-      const notes = appData.settings.teacherNotes;
-      const display = document.getElementById('notes-display');
-      display.textContent = notes;
-      display.style.display = notes ? 'block' : 'none';
+    // 中心圓點裝飾
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 22, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#334155";
+    ctx.stroke();
+  }
+
+  // 計算指針指向的項目 (指針固定在 0 弧度 / 3點鐘方向)
+  function getWinnerIndex() {
+    const numItems = items.length;
+    const arcSize = (Math.PI * 2) / numItems;
+    // 正規化角度到 0 ~ 2π
+    const normalizedAngle = ((currentAngle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    // 計算 0 弧度落在哪個扇形內
+    const pointerAngle = (Math.PI * 2 - normalizedAngle) % (Math.PI * 2);
+    return Math.floor(pointerAngle / arcSize);
+  }
+
+  // 開始旋轉動畫
+  function spin() {
+    if (isSpinning || items.length === 0) return;
+    isSpinning = true;
+    spinBtn.disabled = true;
+    resultDisplay.textContent = "抽籤中...";
+
+    const durationSec = parseInt(speedRange.value, 10);
+    const durationMs = durationSec * 1000;
+    // 速度越快(秒數越短)或秒數越長，設定合理的總旋轉圈數
+    const extraSpins = Math.max(4, durationSec * 2.5);
+    const randomOffset = Math.random() * Math.PI * 2;
+    const startAngle = currentAngle;
+    const targetAngle = startAngle + extraSpins * Math.PI * 2 + randomOffset;
+
+    const startTime = performance.now();
+
+    // 緩動函數 (Ease Out Quart：開始快、結尾平滑減速)
+    function easeOutQuart(t) {
+      return 1 - Math.pow(1 - t, 4);
     }
 
-    function updateClock() {
-      const now = new Date();
-      document.getElementById('clock-display').textContent = formatTime(now);
+    function animate(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / durationMs, 1);
+      const easedProgress = easeOutQuart(progress);
 
-      let newActiveExam = null;
-      for (const exam of appData.schedule) {
-        if (isCurrentExam(exam.startTime, exam.endTime, now)) {
-          newActiveExam = exam;
-          break;
-        }
-      }
+      currentAngle = startAngle + (targetAngle - startAngle) * easedProgress;
+      drawWheel();
 
-      if ((newActiveExam ? newActiveExam.id : null) !== activeExamId) {
-        activeExamId = newActiveExam ? newActiveExam.id : null;
-        renderSchedule();
-      }
-
-      const countdownContainer = document.getElementById('countdown-container');
-      if (appData.settings.showCountdown && newActiveExam) {
-        countdownContainer.classList.remove('translate-y-[150%]', 'opacity-0', 'hidden');
-        countdownContainer.classList.add('translate-y-0', 'opacity-100');
-        
-        const [endH, endM] = newActiveExam.endTime.split(':').map(Number);
-        const endDate = new Date();
-        endDate.setHours(endH, endM, 0, 0);
-        
-        let diffSeconds = Math.floor((endDate - now) / 1000);
-        if (diffSeconds < 0) diffSeconds = 0; 
-        
-        const m = String(Math.floor(diffSeconds / 60)).padStart(2, '0');
-        const s = String(diffSeconds % 60).padStart(2, '0');
-        document.getElementById('countdown-display').textContent = `${m}:${s}`;
+      if (progress < 1) {
+        requestAnimationFrame(animate);
       } else {
-        countdownContainer.classList.remove('translate-y-0', 'opacity-100');
-        countdownContainer.classList.add('translate-y-[150%]', 'opacity-0');
-        setTimeout(() => {
-          if (!appData.settings.showCountdown || !newActiveExam) countdownContainer.classList.add('hidden');
-        }, 500); 
-      }
-    }
+        isSpinning = false;
+        spinBtn.disabled = false;
+        const winnerIndex = getWinnerIndex();
+        const winner = items[winnerIndex];
+        resultDisplay.textContent = `🎉 抽中號碼：${winner}`;
 
-    function autoSaveGlobalSettings() {
-      appData.settings.showCountdown = document.getElementById('setting-countdown').checked;
-      appData.settings.teacherNotes = document.getElementById('setting-notes').value.trim();
-      syncToMainBoard();
-    }
-
-    function syncToMainBoard() {
-      try { localStorage.setItem('boardAppData', JSON.stringify(appData)); } catch (e) {}
-      renderNotes();
-      renderSchedule();
-      updateClock();
-    }
-
-    function openSettings() {
-      editingSchedule = JSON.parse(JSON.stringify(appData.schedule)); 
-      document.getElementById('setting-countdown').checked = appData.settings.showCountdown;
-      document.getElementById('setting-notes').value = appData.settings.teacherNotes;
-      
-      const modal = document.getElementById('settings-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      renderEditingSchedule();
-    }
-
-    function closeSettings() {
-      const modal = document.getElementById('settings-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      resetInputFields();
-    }
-
-    function editFromMain(id) {
-      openSettings();
-      editEditingItem(id);
-    }
-
-    function deleteFromMain(id) {
-      if (confirm('確定要從黑板上擦去這個科目嗎？')) {
-        appData.schedule = appData.schedule.filter(item => item.id !== id);
-        activeExamId = null; 
-        syncToMainBoard();
-      }
-    }
-
-    function resetInputFields() {
-      document.getElementById('new-subject').value = '';
-      document.getElementById('new-start').value = '';
-      document.getElementById('new-end').value = '';
-      
-      currentEditId = null;
-      const btn = document.getElementById('btn-submit-item');
-      document.getElementById('submit-text').textContent = '新增';
-      document.getElementById('submit-icon').className = 'ph ph-plus text-lg md:text-xl';
-      btn.className = "col-span-2 border-2 border-[var(--chalk-green)] text-[var(--chalk-green)] hover:bg-[var(--chalk-green)] hover:text-black p-2 flex items-center gap-1 font-bold transition-all w-full md:w-auto justify-center tracking-widest rounded shadow-sm text-sm md:text-base";
-    }
-
-    function addEditingItem() {
-      const subjectInput = document.getElementById('new-subject');
-      const startInput = document.getElementById('new-start');
-      const endInput = document.getElementById('new-end');
-
-      const subject = subjectInput.value.trim();
-      const startTime = startInput.value;
-      const endTime = endInput.value;
-
-      if (subject && startTime && endTime) {
-        if(startTime >= endTime) {
-          alert('結束時間必須晚於開始時間喔！');
-          return;
+        // 若勾選抽中後移除
+        if (removeWinnerCheckbox.checked) {
+          setTimeout(() => {
+            items.splice(winnerIndex, 1);
+            itemsInput.value = items.join("\n");
+            drawWheel();
+          }, 800);
         }
-
-        if (currentEditId) {
-          const index = editingSchedule.findIndex(item => item.id === currentEditId);
-          if (index !== -1) {
-            editingSchedule[index] = { ...editingSchedule[index], subject, startTime, endTime };
-          }
-        } else {
-          editingSchedule.push({
-            id: Date.now().toString(),
-            subject,
-            startTime,
-            endTime
-          });
-        }
-
-        editingSchedule.sort((a, b) => a.startTime.localeCompare(b.startTime));
-        
-        appData.schedule = [...editingSchedule];
-        syncToMainBoard();
-        
-        renderEditingSchedule();
-        resetInputFields(); 
-
-        const btn = document.getElementById('btn-submit-item');
-        document.getElementById('submit-text').textContent = '成功儲存！';
-        btn.classList.add('bg-[var(--chalk-green)]', 'text-black');
-        setTimeout(() => {
-          document.getElementById('submit-text').textContent = '新增';
-          btn.classList.remove('bg-[var(--chalk-green)]', 'text-black');
-        }, 1200);
-
-      } else {
-        alert('請把黑板上的資訊填寫完整喔！');
       }
     }
 
-    function editEditingItem(id) {
-      const item = editingSchedule.find(i => i.id === id);
-      if (item) {
-        document.getElementById('new-subject').value = item.subject;
-        document.getElementById('new-start').value = item.startTime;
-        document.getElementById('new-end').value = item.endTime;
-        currentEditId = id;
-        
-        const btn = document.getElementById('btn-submit-item');
-        document.getElementById('submit-text').textContent = '更新';
-        document.getElementById('submit-icon').className = 'ph ph-check text-lg md:text-xl';
-        btn.className = "col-span-2 border-2 border-[var(--chalk-yellow)] text-[var(--chalk-yellow)] hover:bg-[var(--chalk-yellow)] hover:text-black p-2 flex items-center gap-1 font-bold transition-all w-full md:w-auto justify-center tracking-widest rounded shadow-sm text-sm md:text-base";
-      }
+    requestAnimationFrame(animate);
+  }
+
+  // 事件監聽
+  itemsInput.addEventListener("input", drawWheel);
+  spinBtn.addEventListener("click", spin);
+
+  speedRange.addEventListener("input", () => {
+    const val = speedRange.value;
+    let desc = "標準";
+    if (val <= 2) desc = "極快";
+    else if (val <= 5) desc = "標準";
+    else desc = "持久慢停";
+    speedLabel.textContent = `${desc} (${val} 秒)`;
+  });
+
+  document.getElementById("generateBtn").addEventListener("click", () => {
+    const min = parseInt(document.getElementById("minNum").value, 10);
+    const max = parseInt(document.getElementById("maxNum").value, 10);
+    if (isNaN(min) || isNaN(max) || min > max) {
+      alert("請輸入正確的起訖數字！");
+      return;
     }
-
-    function removeEditingItem(id) {
-      editingSchedule = editingSchedule.filter(item => item.id !== id);
-      if (currentEditId === id) resetInputFields();
-      
-      appData.schedule = [...editingSchedule];
-      syncToMainBoard();
-      
-      renderEditingSchedule();
+    if (max - min > 200) {
+      alert("為了畫面清晰，建議一次產生 200 個以內的號碼。");
+      return;
     }
-
-    function init() {
-      renderNotes();
-      renderSchedule(); 
-      updateClock();    
-      setInterval(updateClock, 1000);
+    const list = [];
+    for (let i = min; i <= max; i++) {
+      list.push(i);
     }
+    itemsInput.value = list.join("\n");
+    drawWheel();
+  });
 
-    window.addEventListener('DOMContentLoaded', init);
+  // 初始繪製
+  drawWheel();
+</script>
 
-  </script>
 </body>
 </html>
